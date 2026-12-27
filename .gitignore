@@ -1,0 +1,26 @@
+﻿# dependencies
+/node_modules
+
+# next
+/.next/
+/out/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# seed quotation files (may contain sensitive vendor documents)
+seed/quotations/
+seed/quotations/**
+
+# misc
+.DS_Store
+*.log
+npm-debug.log*
+.vercel
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# test
+/coverage

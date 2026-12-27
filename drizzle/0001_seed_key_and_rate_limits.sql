@@ -1,0 +1,160 @@
+ALTER TABLE "jobs" ADD COLUMN "seed_key" text;
+--> statement-breakpoint
+CREATE TABLE "seed_keys" (
+	"seed_key" text PRIMARY KEY NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "login_rate_limits" (
+	"key" text PRIMARY KEY NOT NULL,
+	"count" integer DEFAULT 0 NOT NULL,
+	"reset_at" timestamp with time zone NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+-- Backfill seed keys for existing seed rows (exact location | work type | description | registered_date match).
+UPDATE "jobs" AS target
+SET "seed_key" = 'seed:' || md5(l.name || '|' || w.name || '|' || target.description || '|' || target.registered_date::text)
+FROM "locations" l, "work_types" w
+WHERE target.location_id = l.id
+  AND target.work_type_id = w.id
+  AND target.seed_key IS NULL
+  AND target.registered_date = '2026-12-25'
+  AND ('seed:' || md5(l.name || '|' || w.name || '|' || target.description || '|' || target.registered_date::text)) IN (
+('seed:73d4a2a69fb39fe5cf16f7dc8b94bb91'),
+('seed:176b230fc7336405329f56e7a21b03d0'),
+('seed:ef39c506291034796ac8f805c8d1fb04'),
+('seed:1d6b19fc104570166f89af93187aa6f0'),
+('seed:3e2300cf361909408c04fea7f2f1be76'),
+('seed:913b562f4b822f8b957f6f1dc29c834d'),
+('seed:e19f38da5fcfced197ce4c7ee12d72d7'),
+('seed:908cd81a385d94d91daf970a3e2befac'),
+('seed:42eda15ffc48ab881dbbaa8dfc36e03b'),
+('seed:b8327fe6225699001a21ea81fc8dbd34'),
+('seed:16321572c4c3df592c9ce479dfbd3587'),
+('seed:9096e2d22a989f3b6af92268283b2aa2'),
+('seed:073b446f2bd3d43a8875d58ab6aadf1b'),
+('seed:0fb909c1fb4aa7c0a34b5de3d6aa7795'),
+('seed:ba50deaed2a2707188efe8ba6c6e3e4c'),
+('seed:82ade1a90496e0f26adc4208ef18f49a'),
+('seed:08558b12ad0bf381919217efca2c622d'),
+('seed:b4a1556b67c307f09ad22bc6066e3cca'),
+('seed:f041caf51e22c00bd282ff99c160daf2'),
+('seed:8dbceea74f06b3569410c513e70afecd'),
+('seed:3a6d9ce7eb81aadd3c263331bf5ef707'),
+('seed:e4946f648dc123af0d0365ad795d1434'),
+('seed:4aa1ba7aea438a4afb48707c69886991'),
+('seed:6f020abb4ad2045867946e0de5dbcd09'),
+('seed:4833472523b719d7aa202657e59edf2e'),
+('seed:e4436c1aa4bcca37d9a08873d96787c8'),
+('seed:0fc2910d5f871cf767462c89c341133d'),
+('seed:0ba8e3aa76a323e357c69a5989af3291'),
+('seed:3561f21d18aa2e9d695803348414b7c3'),
+('seed:f6e58036fc50cc89c0e04bdca485b250'),
+('seed:eb9d1d5eee1b416ad85187209b2e7fdc'),
+('seed:cbe59d1dd799f60c44a7a5ce611485a2'),
+('seed:2f514e7ec0d804a3e894b1c25df3f40e'),
+('seed:792fffae2c70d6bbe0a11e68026f8257'),
+('seed:4c64b39a21fbd579c02050668a4ce13d'),
+('seed:cf0bbef7824f618ca4ca6621f923c749'),
+('seed:af18aab67a53aab78ada3d970ba3fe97'),
+('seed:c8b0fd26d463de17177758acd3c91b4e'),
+('seed:08deff4125ce60347f7dde86f1971548'),
+('seed:e6b404d811a919ce5fd511cb119a58c4'),
+('seed:cd43b10663fa6d730851f8c28a1f13ac'),
+('seed:100c19e80dd17c4e3bbd71c01544603e'),
+('seed:48a35260d275bf4fcba7fa6abff4676d'),
+('seed:9f295aa5ae87c78dff26ec5db71fe82c'),
+('seed:084efd43338e5dd36352c04e495d35ef'),
+('seed:0a835fee8b80af456d4bf8fa79167f2c'),
+('seed:2b1a172d9916342db8f3a7d7f8bab798'),
+('seed:b2a911165a0eae2f88a829d9166cfe17'),
+('seed:b093a910b6580cf5526239f7d482fc99'),
+('seed:e01388430dee92d80298a41d6b15af6b'),
+('seed:49cb682dbedf163411ef55531bdd5bd3'),
+('seed:a55da5b003a62afc5975ab2fef2b8087'),
+('seed:0762a8bdeec598bd2d2bb9c4f4e59b5a'),
+('seed:5735f4158c450d4513ac037c3d38adbb'),
+('seed:4a611dc13fa30454f1eb703a88ca4499'),
+('seed:44a7372f1881cb575560827ff8e027cc'),
+('seed:9871fd385d34fe93cf691d5b64171013'),
+('seed:a94f95cb4b65446468240f3e7d1e92f9'),
+('seed:07c8cea1e5689a4be848b9fcb3fa1a80'),
+('seed:de23dde2ea2f8039fc67f40df74a379b'),
+('seed:da033cc8d0ce8bad7cfb53624716d5f1'),
+('seed:11ac6b123aa93d7c5032d916d1f4241f'),
+('seed:af9a5c726d7fcbabb1deff5247b5fa8d')
+  );
+--> statement-breakpoint
+-- Record all known seed keys only if this database already contains seeded jobs,
+-- so deleted seed jobs stay deleted while a fresh database still gets seeded.
+INSERT INTO "seed_keys" ("seed_key")
+SELECT v.k FROM (VALUES
+('seed:73d4a2a69fb39fe5cf16f7dc8b94bb91'),
+('seed:176b230fc7336405329f56e7a21b03d0'),
+('seed:ef39c506291034796ac8f805c8d1fb04'),
+('seed:1d6b19fc104570166f89af93187aa6f0'),
+('seed:3e2300cf361909408c04fea7f2f1be76'),
+('seed:913b562f4b822f8b957f6f1dc29c834d'),
+('seed:e19f38da5fcfced197ce4c7ee12d72d7'),
+('seed:908cd81a385d94d91daf970a3e2befac'),
+('seed:42eda15ffc48ab881dbbaa8dfc36e03b'),
+('seed:b8327fe6225699001a21ea81fc8dbd34'),
+('seed:16321572c4c3df592c9ce479dfbd3587'),
+('seed:9096e2d22a989f3b6af92268283b2aa2'),
+('seed:073b446f2bd3d43a8875d58ab6aadf1b'),
+('seed:0fb909c1fb4aa7c0a34b5de3d6aa7795'),
+('seed:ba50deaed2a2707188efe8ba6c6e3e4c'),
+('seed:82ade1a90496e0f26adc4208ef18f49a'),
+('seed:08558b12ad0bf381919217efca2c622d'),
+('seed:b4a1556b67c307f09ad22bc6066e3cca'),
+('seed:f041caf51e22c00bd282ff99c160daf2'),
+('seed:8dbceea74f06b3569410c513e70afecd'),
+('seed:3a6d9ce7eb81aadd3c263331bf5ef707'),
+('seed:e4946f648dc123af0d0365ad795d1434'),
+('seed:4aa1ba7aea438a4afb48707c69886991'),
+('seed:6f020abb4ad2045867946e0de5dbcd09'),
+('seed:4833472523b719d7aa202657e59edf2e'),
+('seed:e4436c1aa4bcca37d9a08873d96787c8'),
+('seed:0fc2910d5f871cf767462c89c341133d'),
+('seed:0ba8e3aa76a323e357c69a5989af3291'),
+('seed:3561f21d18aa2e9d695803348414b7c3'),
+('seed:f6e58036fc50cc89c0e04bdca485b250'),
+('seed:eb9d1d5eee1b416ad85187209b2e7fdc'),
+('seed:cbe59d1dd799f60c44a7a5ce611485a2'),
+('seed:2f514e7ec0d804a3e894b1c25df3f40e'),
+('seed:792fffae2c70d6bbe0a11e68026f8257'),
+('seed:4c64b39a21fbd579c02050668a4ce13d'),
+('seed:cf0bbef7824f618ca4ca6621f923c749'),
+('seed:af18aab67a53aab78ada3d970ba3fe97'),
+('seed:c8b0fd26d463de17177758acd3c91b4e'),
+('seed:08deff4125ce60347f7dde86f1971548'),
+('seed:e6b404d811a919ce5fd511cb119a58c4'),
+('seed:cd43b10663fa6d730851f8c28a1f13ac'),
+('seed:100c19e80dd17c4e3bbd71c01544603e'),
+('seed:48a35260d275bf4fcba7fa6abff4676d'),
+('seed:9f295aa5ae87c78dff26ec5db71fe82c'),
+('seed:084efd43338e5dd36352c04e495d35ef'),
+('seed:0a835fee8b80af456d4bf8fa79167f2c'),
+('seed:2b1a172d9916342db8f3a7d7f8bab798'),
+('seed:b2a911165a0eae2f88a829d9166cfe17'),
+('seed:b093a910b6580cf5526239f7d482fc99'),
+('seed:e01388430dee92d80298a41d6b15af6b'),
+('seed:49cb682dbedf163411ef55531bdd5bd3'),
+('seed:a55da5b003a62afc5975ab2fef2b8087'),
+('seed:0762a8bdeec598bd2d2bb9c4f4e59b5a'),
+('seed:5735f4158c450d4513ac037c3d38adbb'),
+('seed:4a611dc13fa30454f1eb703a88ca4499'),
+('seed:44a7372f1881cb575560827ff8e027cc'),
+('seed:9871fd385d34fe93cf691d5b64171013'),
+('seed:a94f95cb4b65446468240f3e7d1e92f9'),
+('seed:07c8cea1e5689a4be848b9fcb3fa1a80'),
+('seed:de23dde2ea2f8039fc67f40df74a379b'),
+('seed:da033cc8d0ce8bad7cfb53624716d5f1'),
+('seed:11ac6b123aa93d7c5032d916d1f4241f'),
+('seed:af9a5c726d7fcbabb1deff5247b5fa8d')
+) AS v(k)
+WHERE EXISTS (SELECT 1 FROM "jobs" WHERE "seed_key" IS NOT NULL)
+ON CONFLICT ("seed_key") DO NOTHING;
+--> statement-breakpoint
+CREATE UNIQUE INDEX "jobs_seed_key_idx" ON "jobs" USING btree ("seed_key");
