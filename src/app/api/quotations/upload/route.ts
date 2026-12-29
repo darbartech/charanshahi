@@ -30,9 +30,6 @@ export async function POST(request: NextRequest) {
           maximumSizeInBytes: 32 * 1024 * 1024,
         };
       },
-      onUploadCompleted: async () => {
-        // Metadata is saved by the client via POST /api/quotations after upload.
-      },
     });
     return NextResponse.json(jsonResponse);
   } catch (error) {
